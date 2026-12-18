@@ -1,0 +1,42 @@
+name: Update NBA feed
+on:
+  schedule:
+    - cron: '2,17,32,47 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/update.yml', 'collect.py']
+permissions:
+  contents: read
+concurrency:
+  group: nba-feed
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q pdfplumber==0.11.7 requests==2.32.5
+      - name: Read public NBA reports, starting fives and schedule
+        run: python collect.py
+      - name: Publish only feed.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          base=$(git rev-parse HEAD:feed.json)
+          jq -n --arg sha "$base" --rawfile data feed.json \
+            '{message:"Refresh NBA feed [skip netlify]",branch:"main",sha:$sha,content:($data|@base64)}' |
+            gh api --method PUT "repos/$GITHUB_REPOSITORY/contents/feed.json" --input - --jq .commit.sha
+      - name: Check report health
+        run: jq -e '.health.ok and .report.timestamp_verified' feed.json
