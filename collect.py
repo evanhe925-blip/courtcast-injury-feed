@@ -129,7 +129,7 @@ def extract(raw, stamp, url):
             if not (code or waiting or "," in name):
                 continue
             if not day or not game or team not in game.split("@") or (cleaned and not code):
-                raise ValueError("Invalid club assignment")
+                raise ValueError(f"Invalid club assignment {day} {game} {team} {cells}")
             row = dict(team=team, game_date=day, matchup=game)
             if row not in clubs:
                 clubs.append(row)
@@ -201,6 +201,7 @@ def reports(feed):
         try:
             raw = read(url).content
             if stamp==last and hashlib.sha256(raw).hexdigest()==old["pdf_sha256"]:
+                verified=stamp
                 extract(raw, stamp, url)
                 print("Revalidated",stamp)
                 verified=stamp

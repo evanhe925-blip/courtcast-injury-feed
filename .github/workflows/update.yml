@@ -34,6 +34,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
+          jq -e ".health.ok and .report.timestamp_verified" feed.json
           base=$(git rev-parse HEAD:feed.json)
           jq -n --arg sha "$base" --rawfile data feed.json \
             '{message:"Refresh NBA feed [skip netlify]",branch:"main",sha:$sha,content:($data|@base64)}' |
