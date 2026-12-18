@@ -105,6 +105,10 @@ def table(doc):
             words = words[end:]
 
 
+def normalize_family(name):
+    return re.sub(r"(?<=[a-z])(III|II|IV|Jr|Sr)$",r" \1",name.strip())
+
+
 def extract(raw, stamp, url):
     pending, clubs, players = [], [], {}
     team = day = game = None
@@ -141,7 +145,7 @@ def extract(raw, stamp, url):
                 if state not in ("Out","Questionable","Doubtful","Available","Probable"):
                     raise ValueError("Unrecognized status")
                 family, given = name.split(",",1)
-                family = re.sub(r"(?<=[a-z])(III|II|IV|Jr|Sr)$",r" \1",family.strip())
+                family = normalize_family(family)
                 players.setdefault(team,[]).append(dict(name=given.strip()+" "+family,status=state,
                     reason=reason,game_date=day,matchup=game))
     if not clubs or not (players or pending):
@@ -220,6 +224,7 @@ def reports(feed):
 
 
 if __name__=="__main__":
+    assert normalize_family("Butler III") == normalize_family("ButlerIII") == "Butler III"
     data = json.loads(FILE.read_text())
     reports(data)
     try:
