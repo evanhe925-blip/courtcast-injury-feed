@@ -141,7 +141,7 @@ def extract(raw, stamp, url):
                 if state not in ("Out","Questionable","Doubtful","Available","Probable"):
                     raise ValueError("Unrecognized status")
                 family, given = name.split(",",1)
-                family = re.sub(r"(?<!\s)(III|II|IV|Jr|Sr)$",r" \1",family.strip())
+                family = re.sub(r"(?<=[a-z])(III|II|IV|Jr|Sr)$",r" \1",family.strip())
                 players.setdefault(team,[]).append(dict(name=given.strip()+" "+family,status=state,
                     reason=reason,game_date=day,matchup=game))
     if not clubs or not (players or pending):
